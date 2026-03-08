@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Lᴇxᴏɴ Sᴇʀᴠᴇʀ · login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Eczar font (same as original) -->
+  <link href="https://fonts.googleapis.com/css2?family=Eczar:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDK (kept for device ID & basic functionality) -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+    }
+    
+    body {
+      background: linear-gradient(to top, #ffffff 0%, #4A90E2 100%);
+      font-family: 'Eczar', serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      position: relative;
+      touch-action: pan-x pan-y;
+    }
+
+    /* prevent zoom */
+    * {
+      -webkit-text-size-adjust: none;
+      text-size-adjust: none;
+    }
+
+    /* blur overlay for modals */
+    .blur-background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backdrop-filter: blur(8px);
+      background-color: rgba(0, 0, 0, 0.3);
+      z-index: 1999;
+      display: none;
+    }
+    .blur-background.active {
+      display: block;
+    }
+
+    /* top header (first page only) */
+    .top-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(to bottom, #ffffff 0%, #4A90E2 100%);
+      color: white;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      height: 70px;
+    }
+    .top-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      color: white;
+      font-family: 'Eczar', serif;
+      white-space: nowrap;
+    }
+
+    /* ticket container (identical to original) */
+    .ticket-container {
+      width: 100%;
+      max-width: 360px;
+      height: 340px;
+      background: linear-gradient(135deg, #4A90E2 0%, #357ABD 50%, #4A90E2 100%);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      border-bottom: none;
+      color: white;
+      padding: 1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      box-shadow: 0 -6px 30px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.2);
+      overflow: hidden;
+      z-index: 999;
+      border-radius: 24px 24px 0 0;
+      clip-path: polygon(
+        0% 20px, 20px 0%, calc(10% - 10px) 0%, calc(10% + 10px) 15px,
+        calc(20% - 10px) 0%, calc(20% + 10px) 15px, calc(30% - 10px) 0%, calc(30% + 10px) 15px,
+        calc(40% - 10px) 0%, calc(40% + 10px) 15px, calc(50% - 10px) 0%, calc(50% + 10px) 15px,
+        calc(60% - 10px) 0%, calc(60% + 10px) 15px, calc(70% - 10px) 0%, calc(70% + 10px) 15px,
+        calc(80% - 10px) 0%, calc(80% + 10px) 15px, calc(90% - 10px) 0%, calc(90% + 10px) 15px,
+        calc(100% - 20px) 0%, 100% 20px, 100% 100%, 0% 100%
+      );
+    }
+
+    .perforation {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.8) 1px, transparent 1px);
+      background-size: 4px 8px;
+      transform: translateX(-50%);
+      opacity: 0.4;
+    }
+
+    .server-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      z-index: 3;
+    }
+    .server-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      color: white;
+      font-family: 'Eczar', serif;
+    }
+
+    .outline-button {
+      border: 1.3px solid rgba(255, 255, 255, 0.9);
+      background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1));
+      color: white;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .divider-box {
+      border: 1.3px solid rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(74,144,226,0.1));
+      padding: 0.5rem 0.7rem;
+      text-align: center;
+      z-index: 3;
+      backdrop-filter: blur(5px);
+      box-shadow: inset 0 0 20px rgba(255,255,255,0.1);
+    }
+
+    .id-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .diamond-icon {
+      fill: white;
+      width: 1rem;
+      height: 1rem;
+      animation: spinGlow 3s linear infinite;
+    }
+    @keyframes spinGlow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .last-results {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      z-index: 3;
+      min-height: 3.5rem;
+      padding: 0 0.4rem;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .diamond-result {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+      font-weight: bold;
+      color: #000;
+      background: linear-gradient(135deg, #ffffff 0%, #99ccff 50%, #4A90E2 100%);
+      transform: rotate(45deg);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+    }
+    .diamond-result span {
+      transform: rotate(-45deg);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .start-button {
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      background: #4A90E2;
+      border: 1.3px solid rgba(255, 255, 255, 0.9);
+      color: #fff;
+      width: 100%;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .footer-texts {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-size: 0.72rem;
+      opacity: 0.95;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      z-index: 3;
+      margin-top: 4px;
+    }
+    .footer-texts span {
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .device-id {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .content-wrapper {
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .top-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bottom-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* modals (only those used on first page) */
+    .privacy-modal, .terms-modal, .version-modal, .access-expired-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 400px;
+      background: linear-gradient(135deg, #4A90E2 0%, #357ABD 50%, #4A90E2 100%);
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      color: white;
+      padding: 1.2rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 2000;
+      display: none;
+      animation: modalAppear 0.3s ease-out;
+    }
+    @keyframes modalAppear {
+      from { opacity:0; transform:translate(-50%,-40%); }
+      to { opacity:1; transform:translate(-50%,-50%); }
+    }
+    .privacy-modal.active, .terms-modal.active, .version-modal.active, .access-expired-modal.active {
+      display: block;
+    }
+    .privacy-header, .terms-header, .version-header, .access-expired-header {
+      text-align: center;
+      margin-bottom: 0.8rem;
+    }
+    .privacy-title, .terms-title, .version-title, .access-expired-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .privacy-content, .terms-content, .version-content, .access-expired-content {
+      font-size: 0.75rem;
+      line-height: 1.4;
+      margin-bottom: 1.2rem;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+    .got-it-button, .understand-button, .awesome-button, .renew-button {
+      display: block;
+      margin: 0 auto;
+      background: white;
+      color: #4A90E2;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 20px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    /* remove any second page / .page styles — only login remains */
+
+    /* minor responsive for ticket */
+    @media (max-width: 400px) {
+      .ticket-container { max-width:95%; height:330px; padding:0.8rem 1rem; }
+      .top-header { padding:8px 15px; height:60px; }
+      .top-title { font-size:1.4rem; }
+      .diamond-result { width:42px; height:42px; font-size:16px; }
+    }
+    @media (max-width: 360px) {
+      .diamond-result { width:38px; height:38px; font-size:15px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- blur background (shared) -->
+  <div class="blur-background" id="blurBackground"></div>
+
+  <!-- modals (only first‑page modals) -->
+  <div class="privacy-modal" id="privacyModal">
+    <div class="privacy-header"><h2 class="privacy-title">Privacy & Security Notice</h2></div>
+    <div class="privacy-content"><p>To ensure your privacy and secure access, this app requires you to sign in with your Google account before opening. Your data is completely safe – we do not collect, share, or misuse any personal information.</p><p>This sign-in is only for authentication and privacy reasons. Future app updates and important information will be sent directly to your registered Gmail account.</p></div>
+    <button class="got-it-button" id="closePrivacyModal">Got it</button>
+  </div>
+
+  <div class="terms-modal" id="termsModal">
+    <div class="terms-header"><h2 class="terms-title">Terms & Conditions</h2></div>
+    <div class="terms-content"><p>By using this application, you agree to our Terms and Conditions. Please use the app responsibly and follow all guidelines provided.</p><p>You must not attempt to modify, copy, or misuse any part of the app or its content. All data and features are provided for personal use only.</p><p>The developers are not responsible for any loss or damage caused by unauthorized use or external modifications.</p><p>Continued use of this app means you fully accept and understand these terms.</p></div>
+    <button class="understand-button" id="closeTermsModal">I Understand</button>
+  </div>
+
+  <div class="version-modal" id="versionModal">
+    <div class="version-header"><h2 class="version-title">Release v1.0 — Lᴇxᴏɴ Pʀᴇᴅɪᴄᴛᴏʀ</h2></div>
+    <div class="version-content"><p>Welcome to the first release of the Colour Trading Hack.</p><p>Best Winning Prediction feature added for maximum accuracy.</p></div>
+    <button class="awesome-button" id="closeVersionModal">It's awesome</button>
+  </div>
+
+  <div class="access-expired-modal" id="accessExpiredModal">
+    <div class="access-expired-header"><h2 class="access-expired-title">Access Expired</h2></div>
+    <div class="access-expired-content"><p>Your access to the prediction page has expired.</p><p>Please contact admin to renew your access.</p><p class="text-center font-bold">Device ID: <span id="expiredDeviceId"></span></p><p class="text-center">Expired on: <span id="expiryDate"></span></p></div>
+    <button class="renew-button" id="closeAccessExpiredModal">Okay</button>
+  </div>
+
+  <!-- top header (same as original) -->
+  <div class="top-header">
+    <span class="top-title">Lᴇxᴏɴ Sᴇʀᴠᴇʀ</span>
+  </div>
+
+  <!-- ticket container (login card) -->
+  <div class="ticket-container">
+    <span class="perforation"></span>
+    
+    <div class="server-header">
+      <span class="server-name">Lᴇxᴏɴ Sᴇʀᴠᴇʀ</span>
+    </div>
+    
+    <div class="content-wrapper">
+      <div class="top-section">
+        <div class="top-row">
+          <button class="outline-button">Xg Private Server</button>
+          <button class="outline-button">Get Subscription</button>
+        </div>
+
+        <div class="divider-box">
+          <div class="id-row">
+            <span id="periodNumber">2025xxxxxxxxxxxxxx0183</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="diamond-icon" viewBox="0 0 24 24">
+              <path d="M12 2L1 12l11 10 11-10L12 2zm0 14.5L7.5 12 12 7.5 16.5 12 12 16.5z"/>
+            </svg>
+            <span id="countdownTimer">00:38</span>
+          </div>
+        </div>
+
+        <!-- last 5 results -->
+        <div class="last-results" id="lastResults">
+          <div class="diamond-result"><span>--</span></div>
+          <div class="diamond-result"><span>--</span></div>
+          <div class="diamond-result"><span>--</span></div>
+          <div class="diamond-result"><span>--</span></div>
+          <div class="diamond-result"><span>--</span></div>
+        </div>
+      </div>
+
+      <div class="bottom-section">
+        <div class="divider-box flex flex-col items-center" style="gap: 8px;">
+          <!-- device id display (click to copy) -->
+          <div class="device-id" id="deviceIdDisplay">Device Id - Loading...</div>
+          <!-- access now button (core login action) -->
+          <button class="start-button" id="accessNowButton">Access Now</button>
+          <!-- footer links open modals -->
+          <div class="footer-texts">
+            <span id="privacyPolicyLink">Privacy Policy</span>
+            <span id="termsConditionsLink">Terms & Cond</span>
+            <span id="versionLink">Version 1.0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Prevent zoom/pinch (same as original)
+    document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); });
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturestart', e => e.preventDefault());
+    document.addEventListener('gesturechange', e => e.preventDefault());
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', e => {
+      const now = new Date().getTime();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, false);
+
+    // Firebase config (same as original)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJCCTkjtFY-Cs4NZHLL2his2frfw-VStY",
+      authDomain: "xgteam-4da84.firebaseapp.com",
+      databaseURL: "https://xgteam-4da84-default-rtdb.firebaseio.com",
+      projectId: "xgteam-4da84",
+      storageBucket: "xgteam-4da84.firebasestorage.app",
+      messagingSenderId: "1064087545075",
+      appId: "1:1064087545075:android:75c07b416dda8472718386"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // Device ID manager (simplified, only login functionality)
+    class DeviceIdManager {
+      constructor() {
+        this.deviceId = null;
+        this.storageKey = 'wingo_device_id';
+        this.coins = 0;
+      }
+      generateDeviceId() {
+        const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        let result = '';
+        for (let i = 0; i < 12; i++) result += chars.charAt(Math.floor(Math.random() * chars.length));
+        return result;
+      }
+      async getDeviceId() {
+        let deviceId = localStorage.getItem(this.storageKey);
+        if (deviceId) {
+          this.deviceId = deviceId;
+          return deviceId;
+        }
+        deviceId = this.generateDeviceId();
+        localStorage.setItem(this.storageKey, deviceId);
+        this.deviceId = deviceId;
+        try {
+          await database.ref('devices/' + deviceId).set({
+            id: deviceId, createdAt: new Date().toISOString(), lastSeen: new Date().toISOString(),
+            hasAccess: false, coins: 0
+          });
+        } catch (err) { console.error(err); }
+        return deviceId;
+      }
+      async updateLastSeen() {
+        if (!this.deviceId) return;
+        try { await database.ref('devices/' + this.deviceId).update({ lastSeen: new Date().toISOString() }); }
+        catch (err) { console.error(err); }
+      }
+      copyDeviceId() {
+        if (!this.deviceId) return false;
+        const textArea = document.createElement('textarea');
+        textArea.value = this.deviceId;
+        textArea.style.position = 'fixed'; textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.focus(); textArea.select();
+        try { return document.execCommand('copy'); } catch { return false; }
+        finally { document.body.removeChild(textArea); }
+      }
+      async checkAccess() {
+        if (!this.deviceId) return false;
+        try {
+          const snap = await database.ref('devices/' + this.deviceId).once('value');
+          const data = snap.val();
+          if (data && data.hasAccess === true) {
+            if (data.expiryDate) {
+              const now = new Date(), expiry = new Date(data.expiryDate);
+              if (now > expiry) return { expired: true, expiryDate: data.expiryDate, deviceData: data };
+            }
+            this.coins = data.coins || 0;
+            return { expired: false, deviceData: data };
+          }
+          return false;
+        } catch { return false; }
+      }
+    }
+
+    const deviceManager = new DeviceIdManager();
+
+    // Fetch last 5 results from original endpoint
+    async function fetchResults() {
+      try {
+        const res = await fetch(`https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json?t=${Date.now()}`);
+        const data = await res.json();
+        if (data.code === 0 && data.data?.list) {
+          const numbers = data.data.list.slice(0,5).map(item => item.number);
+          const container = document.getElementById("lastResults");
+          container.innerHTML = numbers.map(num => `<div class="diamond-result"><span>${num}</span></div>`).join('');
+        }
+      } catch (err) { console.error("fetch error", err); }
+    }
+
+    // Wingo period / countdown simulation (identical to original)
+    function updateWingoData() {
+      const now = new Date();
+      const istOffset = 5.5 * 60 * 60 * 1000;
+      const istTime = new Date(now.getTime() + istOffset);
+      const seconds = istTime.getUTCSeconds();
+      const remainingSeconds = 60 - seconds;
+      const currentHour = istTime.getUTCHours();
+      const currentMinute = istTime.getUTCMinutes();
+      const startHour = 5, startMinute = 29;
+      let elapsedMinutes = (currentHour * 60 + currentMinute) - (startHour * 60 + startMinute);
+      if (elapsedMinutes < 0) elapsedMinutes = 0;
+      const formattedDate = istTime.toISOString().slice(0,10).replace(/-/g, '');
+      const fullPeriod = formattedDate + "100001" + String(elapsedMinutes).padStart(4, '0');
+      const maskedPeriod = fullPeriod.slice(0,4) + "xxxxxxxxxxxxxx" + fullPeriod.slice(-4);
+      document.getElementById("periodNumber").textContent = maskedPeriod;
+      document.getElementById("countdownTimer").textContent = `00:${String(remainingSeconds % 60).padStart(2, '0')}`;
+    }
+
+    // Initialize UI
+    document.addEventListener('DOMContentLoaded', async () => {
+      const deviceId = await deviceManager.getDeviceId();
+      document.getElementById('deviceIdDisplay').textContent = `Device Id - ${deviceId}`;
+      deviceManager.updateLastSeen();
+      fetchResults();
+    });
+
+    setInterval(fetchResults, 1000);
+    setInterval(updateWingoData, 1000);
+    updateWingoData();
+
+    // Copy device ID on click
+    document.getElementById('deviceIdDisplay').addEventListener('click', () => {
+      deviceManager.copyDeviceId();  // silent copy
+    });
+
+    // Access Now button – opens access‑expired modal if expired, else shows alert (since second page removed)
+    document.getElementById('accessNowButton').addEventListener('click', async () => {
+      const accessResult = await deviceManager.checkAccess();
+      if (accessResult) {
+        if (accessResult.expired) {
+          document.getElementById('expiredDeviceId').textContent = deviceManager.deviceId;
+          document.getElementById('expiryDate').textContent = new Date(accessResult.expiryDate).toLocaleDateString();
+          document.getElementById('accessExpiredModal').classList.add('active');
+          document.getElementById('blurBackground').classList.add('active');
+          document.body.classList.add('modal-open');
+        } else {
+          // No second page – just show a simple alert (as login success placeholder)
+          alert('Access granted (login success) — second page not included as requested.');
+        }
+      } else {
+        alert('No access. Please contact admin to enable access.');
+      }
+    });
+
+    // Modal handling (identical to original)
+    const privacyModal = document.getElementById('privacyModal');
+    const termsModal = document.getElementById('termsModal');
+    const versionModal = document.getElementById('versionModal');
+    const accessExpiredModal = document.getElementById('accessExpiredModal');
+    const blur = document.getElementById('blurBackground');
+
+    function closeAllModals() {
+      privacyModal.classList.remove('active');
+      termsModal.classList.remove('active');
+      versionModal.classList.remove('active');
+      accessExpiredModal.classList.remove('active');
+      blur.classList.remove('active');
+      document.body.classList.remove('modal-open');
+    }
+
+    document.getElementById('privacyPolicyLink').addEventListener('click', () => {
+      privacyModal.classList.add('active'); blur.classList.add('active'); document.body.classList.add('modal-open');
+    });
+    document.getElementById('closePrivacyModal').addEventListener('click', closeAllModals);
+
+    document.getElementById('termsConditionsLink').addEventListener('click', () => {
+      termsModal.classList.add('active'); blur.classList.add('active'); document.body.classList.add('modal-open');
+    });
+    document.getElementById('closeTermsModal').addEventListener('click', closeAllModals);
+
+    document.getElementById('versionLink').addEventListener('click', () => {
+      versionModal.classList.add('active'); blur.classList.add('active'); document.body.classList.add('modal-open');
+    });
+    document.getElementById('closeVersionModal').addEventListener('click', closeAllModals);
+
+    document.getElementById('closeAccessExpiredModal').addEventListener('click', closeAllModals);
+    blur.addEventListener('click', closeAllModals);
+
+    // (Optional: we keep no second pages, so no navigation code)
+  </script>
+</body>
+</html>
